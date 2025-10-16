@@ -1,6 +1,10 @@
 #[allow(unused_imports)]
 use std::io::{self, Write};
 
+fn echo(strings: Vec<&str>) {
+    println!("{}", strings.join(" "));
+}
+
 fn main() {
     loop {
         print!("$ ");
@@ -10,13 +14,14 @@ fn main() {
         let mut command = String::new();
         io::stdin().read_line(&mut command).unwrap();
 
-        let cmd = command.trim();
+        let cmds: Vec<&str> = command.trim().split(' ').collect();
+        let cmd = cmds[0];
+        let args = cmds[1..].to_vec();
 
         match cmd {
-            "exit 0" => break,
-            _ => (),
+            "exit" => break, // TODO: add return code to exit
+            "echo" => echo(args),
+            _ => println!("{}: command not found", cmd),
         }
-
-        println!("{}: command not found", cmd);
     }
 }
