@@ -4,6 +4,7 @@ use std::env;
 use std::fmt;
 use std::fs;
 use std::io::{self, Write};
+use std::os::unix::fs::PermissionsExt;
 
 type Result<T> = std::result::Result<T, ShellError>;
 
@@ -106,10 +107,13 @@ fn cmd_type(args: &[&str], path: &[&str]) -> Result<Success> {
             format!("{} is a shell builtin", args[0]).as_str(),
         ));
     }
+
     for &dir in path {
         if let Ok(entries) = fs::read_dir(dir) {
             for entry in entries.flatten() {
-                if entry.file_type()?.is_file() {
+                let permissions = entry.metadata()?.permissions();
+                let is_executable = permissions.mode() & 0o111 != 0;
+                if entry.file_type()?.is_file() && is_executable {
                     let file_name = entry.file_name().into_string().unwrap();
                     if file_name == args[0] {
                         return Ok(Success::ok(
