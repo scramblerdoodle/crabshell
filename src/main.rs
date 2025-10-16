@@ -49,18 +49,21 @@ fn cmd_type(args: &[&str], path: &[&str]) -> Result<(), u32> {
         return Ok(());
     }
     for &dir in path {
-        let paths = fs::read_dir(dir);
-        match paths {
+        let entries = fs::read_dir(dir);
+        match entries {
             Ok(dir_contents) => {
-                for bin_path in dir_contents {
-                    let bin = bin_path.as_ref().unwrap().file_name();
-                    let bin_str = bin.to_str().expect("Bin path is not a valid str");
+                for entry in dir_contents {
+                    let file_type = entry.as_ref().unwrap().file_type();
+                    if file_type.unwrap().is_file() {
+                        let entry_name = entry.as_ref().unwrap().file_name();
+                        let bin_str = entry_name.to_str().unwrap();
 
-                    if bin_str == args[0] {
-                        let path_str = bin_path.unwrap().path();
-                        println!("{} is {}", bin_str, path_str.display());
+                        if bin_str == args[0] {
+                            let path_str = entry.unwrap().path();
+                            println!("{} is {}", bin_str, path_str.display());
 
-                        return Ok(());
+                            return Ok(());
+                        }
                     }
                 }
             }
@@ -73,8 +76,8 @@ fn cmd_type(args: &[&str], path: &[&str]) -> Result<(), u32> {
 }
 
 fn main() {
-    let env_path = env::var("PATH").ok().unwrap_or("".to_string());
-    let path = env_path.split(":").collect::<Vec<&str>>();
+    let env_path = env::var("FOO").unwrap_or("".to_string());
+    let path: Vec<&str> = env_path.split(":").collect();
 
     loop {
         print!("$ ");
