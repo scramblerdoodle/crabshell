@@ -37,6 +37,7 @@ impl ArgParser {
             match self.state {
                 ParseState::Normal => match c {
                     '\'' => self.state = ParseState::SingleQuote,
+                    '"' => self.state = ParseState::DoubleQuote,
                     ' ' | '\t' | '\n' => self.push_token_if_nonempty(),
                     _ => self.current_token.push(c),
                 },
@@ -44,7 +45,10 @@ impl ArgParser {
                     '\'' => self.state = ParseState::Normal,
                     _ => self.current_token.push(c),
                 },
-                ParseState::DoubleQuote => unimplemented!(),
+                ParseState::DoubleQuote => match c {
+                    '"' => self.state = ParseState::Normal,
+                    _ => self.current_token.push(c),
+                },
             }
         }
 
