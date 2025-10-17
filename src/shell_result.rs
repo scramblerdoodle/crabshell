@@ -2,27 +2,28 @@ use std::fmt;
 pub type Result<T> = std::result::Result<T, ShellError>;
 
 pub struct Success {
-    pub msg: String,
+    pub output: String,
 }
 
 impl Success {
     pub fn ok() -> Self {
         Self {
-            msg: "".to_string(),
+            output: "".to_string(),
         }
     }
 
     pub fn ok_msg(msg: String) -> Self {
-        Success { msg }
+        Success { output: msg }
     }
 }
 
 impl fmt::Display for Success {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", self.msg)
+        write!(f, "{}", self.output)
     }
 }
 
+#[derive(Debug)]
 pub struct ShellError {
     pub exit_code: u32,
     msg: Option<String>,

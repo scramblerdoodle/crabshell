@@ -1,15 +1,15 @@
 use crate::exec::find_in_path;
+use crate::navigation::parse_cd_arg;
 use crate::shell_result::{Result, ShellError, Success};
 
-use std::env;
 use std::fmt;
-use std::process::Command;
 
 pub enum BuiltinCommands<'a> {
     Echo(String),
     Type(Vec<&'a str>),
     Exit(Vec<&'a str>),
     Pwd(),
+    Cd(String),
     Exec(&'a str, Vec<&'a str>),
 }
 
@@ -23,6 +23,7 @@ impl<'a> BuiltinCommands<'a> {
             "echo" => Self::Echo(args.join(" ")),
             "type" => Self::Type(args),
             "pwd" => Self::Pwd(),
+            "cd" => Self::Cd(parse_cd_arg(args)),
             "exit" => Self::Exit(args),
             _ => Self::Exec(cmd, args),
         }
@@ -35,6 +36,7 @@ impl<'a> fmt::Display for BuiltinCommands<'a> {
             Self::Echo(_) => write!(f, "echo"),
             Self::Type(_) => write!(f, "type"),
             Self::Pwd() => write!(f, "pwd"),
+            Self::Cd(_) => write!(f, "cd"),
             Self::Exit(_) => write!(f, "exit"),
             Self::Exec(cmd, _) => write!(f, "{}", cmd),
         }
@@ -75,12 +77,5 @@ pub fn cmd_type(args: &[&str], path: &[&str]) -> Result<Success> {
             }
         }
         other => Ok(Success::ok_msg(format!("{} is a shell builtin\n", other))),
-    }
-}
-
-pub fn cmd_pwd() -> Result<Success> {
-    match env::current_dir() {
-        Ok(path) => Ok(Success::ok_msg(path.display().to_string() + "\n")),
-        Err(e) => Err(ShellError::from(e)),
     }
 }

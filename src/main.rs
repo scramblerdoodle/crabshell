@@ -4,10 +4,13 @@ use std::io::{self, Write};
 mod shell_result;
 
 mod builtins;
-use builtins::{cmd_echo, cmd_exit, cmd_pwd, cmd_type, BuiltinCommands};
+use builtins::{cmd_echo, cmd_exit, cmd_type, BuiltinCommands};
 
 mod exec;
 use exec::exec;
+
+mod navigation;
+use navigation::{cmd_cd, cmd_pwd};
 
 fn main() {
     let env_path = env::var("PATH").unwrap_or("".to_string());
@@ -33,6 +36,7 @@ fn main() {
             BuiltinCommands::Echo(s) => cmd_echo(s, exit_code),
             BuiltinCommands::Type(args) => cmd_type(&args, &path),
             BuiltinCommands::Pwd() => cmd_pwd(),
+            BuiltinCommands::Cd(arg) => cmd_cd(arg.as_str()),
             BuiltinCommands::Exec(cmd, args) => exec(cmd, &args, &path),
         };
 
