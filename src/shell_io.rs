@@ -36,7 +36,7 @@ impl ArgParser {
 
     pub fn parse(&mut self, input: &str) -> Result<Vec<String>, ParseError> {
         for c in input.chars() {
-            if self.escape {
+            if self.escape && !matches!(self.state, ParseState::DoubleQuote) {
                 self.escape = false;
                 self.current_token.push(c);
             } else {
@@ -53,8 +53,29 @@ impl ArgParser {
                         _ => self.current_token.push(c),
                     },
                     ParseState::DoubleQuote => match c {
-                        '"' => self.state = ParseState::Normal,
-                        _ => self.current_token.push(c),
+                        '"' => {
+                            if self.escape {
+                                self.escape = false;
+                                self.current_token.push(c)
+                            } else {
+                                self.state = ParseState::Normal
+                            }
+                        }
+                        '\\' => {
+                            if self.escape {
+                                self.escape = false;
+                                self.current_token.push(c)
+                            } else {
+                                self.escape = true
+                            }
+                        }
+                        _ => {
+                            if self.escape {
+                                self.escape = false;
+                                self.current_token.push('\\');
+                            }
+                            self.current_token.push(c)
+                        }
                     },
                 }
             }
