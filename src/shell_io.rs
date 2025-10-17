@@ -10,6 +10,7 @@ pub struct ArgParser {
     state: ParseState,
     current_token: String,
     tokens: Vec<String>,
+    escape: bool,
 }
 
 #[derive(Debug)]
@@ -29,26 +30,33 @@ impl ArgParser {
             state: ParseState::Normal,
             current_token: String::new(),
             tokens: Vec::new(),
+            escape: false,
         }
     }
 
     pub fn parse(&mut self, input: &str) -> Result<Vec<String>, ParseError> {
         for c in input.chars() {
-            match self.state {
-                ParseState::Normal => match c {
-                    '\'' => self.state = ParseState::SingleQuote,
-                    '"' => self.state = ParseState::DoubleQuote,
-                    ' ' | '\t' | '\n' => self.push_token_if_nonempty(),
-                    _ => self.current_token.push(c),
-                },
-                ParseState::SingleQuote => match c {
-                    '\'' => self.state = ParseState::Normal,
-                    _ => self.current_token.push(c),
-                },
-                ParseState::DoubleQuote => match c {
-                    '"' => self.state = ParseState::Normal,
-                    _ => self.current_token.push(c),
-                },
+            if self.escape {
+                self.escape = false;
+                self.current_token.push(c);
+            } else {
+                match self.state {
+                    ParseState::Normal => match c {
+                        '\'' => self.state = ParseState::SingleQuote,
+                        '"' => self.state = ParseState::DoubleQuote,
+                        ' ' | '\t' | '\n' => self.push_token_if_nonempty(),
+                        '\\' => self.escape = true,
+                        _ => self.current_token.push(c),
+                    },
+                    ParseState::SingleQuote => match c {
+                        '\'' => self.state = ParseState::Normal,
+                        _ => self.current_token.push(c),
+                    },
+                    ParseState::DoubleQuote => match c {
+                        '"' => self.state = ParseState::Normal,
+                        _ => self.current_token.push(c),
+                    },
+                }
             }
         }
 
