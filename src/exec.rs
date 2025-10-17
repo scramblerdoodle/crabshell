@@ -32,20 +32,17 @@ pub fn find_in_path(cmd: &str, path: &[&str]) -> Result<Success> {
 }
 
 pub fn exec(cmd: &str, args: &[&str], path: &[&str]) -> Result<Success> {
-    let local_exec = find_in_path(cmd, path);
+    match find_in_path(cmd, path) {
+        Ok(_) => {
+            let command = Command::new(cmd).args(args).spawn();
 
-    match local_exec {
-        Ok(exec) => {
-            // FIXME: args are not being passed for some reason
-            let result = Command::new("sh")
-                .arg("-c")
-                .arg(exec.msg.as_str())
-                .arg(args.join(" "))
-                .output();
-            match result {
-                Ok(output) => Ok(Success::ok_msg(
-                    String::from_utf8_lossy(&output.stdout).into_owned(),
-                )),
+            match command {
+                Ok(command) => match command.wait_with_output() {
+                    Ok(output) => Ok(Success::ok_msg(
+                        String::from_utf8_lossy(&output.stdout).into_owned(),
+                    )),
+                    Err(e) => Err(ShellError::from(e)),
+                },
                 Err(e) => Err(ShellError::from(e)),
             }
         }
