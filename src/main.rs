@@ -4,7 +4,7 @@ use std::io::{self, Write};
 mod shell_result;
 
 mod builtins;
-use builtins::{cmd_echo, cmd_exit, cmd_type};
+use builtins::{cmd_echo, cmd_exit, cmd_type, BuiltinCommands};
 
 mod exec;
 use exec::exec;
@@ -23,18 +23,16 @@ fn main() {
         let mut command = String::new();
         io::stdin().read_line(&mut command).unwrap();
 
-        let cmds: Vec<&str> = command.trim().split(' ').collect();
-        let cmd = cmds[0];
-        let args = cmds[1..].to_vec();
+        let cmd = BuiltinCommands::from_input(command.as_str());
 
         let ret = match cmd {
-            "exit" => {
+            BuiltinCommands::Exit(args) => {
                 cmd_exit(args).ok();
                 break;
             }
-            "echo" => cmd_echo(args, exit_code),
-            "type" => cmd_type(&args, &path),
-            _ => exec(cmd, &args, &path),
+            BuiltinCommands::Echo(s) => cmd_echo(s, exit_code),
+            BuiltinCommands::Type(args) => cmd_type(&args, &path),
+            BuiltinCommands::Exec(cmd, args) => exec(cmd, &args, &path),
         };
 
         match ret {

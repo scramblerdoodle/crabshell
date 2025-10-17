@@ -1,17 +1,39 @@
 use crate::exec::find_in_path;
 use crate::shell_result::{Result, ShellError, Success};
 
-use lazy_static::lazy_static;
-use std::collections::HashSet;
+use std::fmt;
 
-lazy_static! {
-    static ref BUILTIN_COMMANDS: HashSet<&'static str> = {
-        let mut map = HashSet::new();
-        map.insert("echo");
-        map.insert("type");
-        map.insert("exit");
-        map
-    };
+pub enum BuiltinCommands<'a> {
+    Echo(String),
+    Type(Vec<&'a str>),
+    Exit(Vec<&'a str>),
+    Exec(&'a str, Vec<&'a str>),
+}
+
+impl<'a> BuiltinCommands<'a> {
+    pub fn from_input(input_cmd: &'a str) -> Self {
+        let cmds: Vec<&str> = input_cmd.trim().split(' ').collect();
+        let cmd = cmds[0];
+        let args = cmds[1..].to_vec();
+
+        match cmd {
+            "echo" => Self::Echo(args.join(" ")),
+            "type" => Self::Type(args),
+            "exit" => Self::Exit(args),
+            _ => Self::Exec(cmd, args),
+        }
+    }
+}
+
+impl<'a> fmt::Display for BuiltinCommands<'a> {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            Self::Echo(_) => write!(f, "echo"),
+            Self::Type(_) => write!(f, "type"),
+            Self::Exit(_) => write!(f, "exit"),
+            Self::Exec(cmd, _) => write!(f, "{}", cmd),
+        }
+    }
 }
 
 pub fn cmd_exit(args: Vec<&str>) -> Result<Success> {
@@ -27,9 +49,9 @@ pub fn cmd_exit(args: Vec<&str>) -> Result<Success> {
     }
 }
 
-pub fn cmd_echo(args: Vec<&str>, _exit_code: u32) -> Result<Success> {
+pub fn cmd_echo(args: String, _exit_code: u32) -> Result<Success> {
     // TODO: handle exit code for `echo $?`
-    Ok(Success::ok_msg(args.join(" ") + "\n"))
+    Ok(Success::ok_msg(args + "\n"))
 }
 
 pub fn cmd_type(args: &[&str], path: &[&str]) -> Result<Success> {
@@ -37,13 +59,16 @@ pub fn cmd_type(args: &[&str], path: &[&str]) -> Result<Success> {
         return Err(ShellError::err(1));
     }
 
-    if BUILTIN_COMMANDS.contains(args[0]) {
-        return Ok(Success::ok_msg(format!("{} is a shell builtin\n", args[0])));
+    let input_str = args.join(" ");
+
+    match BuiltinCommands::from_input(input_str.as_str()) {
+        BuiltinCommands::Exec(cmd, _args) => {
+            if let Ok(local_exec) = find_in_path(cmd, path) {
+                Ok(Success::ok_msg(format!("{} is {}\n", cmd, local_exec)))
+            } else {
+                Err(ShellError::err_msg(127, format!("{}: not found", cmd)))
+            }
+        }
+        other => Ok(Success::ok_msg(format!("{} is a shell builtin\n", other))),
     }
-
-    if let Ok(local_exec) = find_in_path(args[0], path) {
-        return Ok(Success::ok_msg(format!("{} is {}\n", args[0], local_exec)));
-    };
-
-    Err(ShellError::err_msg(127, format!("{}: not found", args[0])))
 }
