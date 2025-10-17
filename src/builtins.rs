@@ -4,23 +4,22 @@ use crate::shell_result::{Result, ShellError, Success};
 
 use std::fmt;
 
-pub enum BuiltinCommands<'a> {
-    Echo(String),
-    Type(Vec<&'a str>),
-    Exit(Vec<&'a str>),
+pub enum BuiltinCommands {
+    Echo(Vec<String>),
+    Type(Vec<String>),
+    Exit(Vec<String>),
     Pwd(),
     Cd(String),
-    Exec(&'a str, Vec<&'a str>),
+    Exec(String, Vec<String>),
 }
 
-impl<'a> BuiltinCommands<'a> {
-    pub fn from_input(input_cmd: &'a str) -> Self {
-        let cmds: Vec<&str> = input_cmd.trim().split(' ').collect();
-        let cmd = cmds[0];
-        let args = cmds[1..].to_vec();
+impl BuiltinCommands {
+    pub fn from_parsed_args(input_cmd: Vec<String>) -> Self {
+        let cmd = input_cmd[0].clone();
+        let args = input_cmd[1..].to_vec();
 
-        match cmd {
-            "echo" => Self::Echo(args.join(" ")),
+        match cmd.as_str() {
+            "echo" => Self::Echo(args),
             "type" => Self::Type(args),
             "pwd" => Self::Pwd(),
             "cd" => Self::Cd(parse_cd_arg(args)),
@@ -30,7 +29,7 @@ impl<'a> BuiltinCommands<'a> {
     }
 }
 
-impl<'a> fmt::Display for BuiltinCommands<'a> {
+impl fmt::Display for BuiltinCommands {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
             Self::Echo(_) => write!(f, "echo"),
@@ -43,7 +42,7 @@ impl<'a> fmt::Display for BuiltinCommands<'a> {
     }
 }
 
-pub fn cmd_exit(args: Vec<&str>) -> Result<Success> {
+pub fn cmd_exit(args: Vec<String>) -> Result<Success> {
     if args.is_empty() {
         return Err(ShellError::err(1));
     }
@@ -56,26 +55,27 @@ pub fn cmd_exit(args: Vec<&str>) -> Result<Success> {
     }
 }
 
-pub fn cmd_echo(args: String, _exit_code: u32) -> Result<Success> {
+pub fn cmd_echo(args: Vec<String>, _exit_code: u32) -> Result<Success> {
     // TODO: handle exit code for `echo $?`
-    Ok(Success::ok_msg(args + "\n"))
+    Ok(Success::ok_output(args.join(" ") + "\n"))
 }
 
-pub fn cmd_type(args: &[&str], path: &[&str]) -> Result<Success> {
+pub fn cmd_type(args: Vec<String>, path: &[&str]) -> Result<Success> {
     if args.is_empty() {
         return Err(ShellError::err(1));
     }
 
-    let input_str = args.join(" ");
-
-    match BuiltinCommands::from_input(input_str.as_str()) {
+    match BuiltinCommands::from_parsed_args(args) {
         BuiltinCommands::Exec(cmd, _args) => {
-            if let Ok(local_exec) = find_in_path(cmd, path) {
-                Ok(Success::ok_msg(format!("{} is {}\n", cmd, local_exec)))
+            if let Ok(local_exec) = find_in_path(cmd.as_str(), path) {
+                Ok(Success::ok_output(format!("{} is {}\n", cmd, local_exec)))
             } else {
                 Err(ShellError::err_msg(127, format!("{}: not found", cmd)))
             }
         }
-        other => Ok(Success::ok_msg(format!("{} is a shell builtin\n", other))),
+        other => Ok(Success::ok_output(format!(
+            "{} is a shell builtin\n",
+            other
+        ))),
     }
 }

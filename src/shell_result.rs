@@ -12,8 +12,8 @@ impl Success {
         }
     }
 
-    pub fn ok_msg(msg: String) -> Self {
-        Success { output: msg }
+    pub fn ok_output(output: String) -> Self {
+        Success { output }
     }
 }
 

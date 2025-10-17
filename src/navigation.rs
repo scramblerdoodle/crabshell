@@ -3,12 +3,12 @@ use std::env;
 
 pub fn cmd_pwd() -> Result<Success> {
     match env::current_dir() {
-        Ok(path) => Ok(Success::ok_msg(path.display().to_string() + "\n")),
+        Ok(path) => Ok(Success::ok_output(path.display().to_string() + "\n")),
         Err(e) => Err(ShellError::from(e)),
     }
 }
 
-pub fn parse_cd_arg(args: Vec<&str>) -> String {
+pub fn parse_cd_arg(args: Vec<String>) -> String {
     // TODO: might not be the best of ideas to default HOME="/"
 
     let arg = if args.is_empty() {

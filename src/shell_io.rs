@@ -1,0 +1,67 @@
+use std::fmt;
+
+enum ParseState {
+    Normal,
+    SingleQuote,
+    DoubleQuote,
+}
+
+pub struct ArgParser {
+    state: ParseState,
+    current_token: String,
+    tokens: Vec<String>,
+}
+
+#[derive(Debug)]
+pub enum ParseError {
+    UnclosedQuote,
+}
+
+impl fmt::Display for ParseError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "Unclosed quote")
+    }
+}
+
+impl ArgParser {
+    pub fn new() -> Self {
+        Self {
+            state: ParseState::Normal,
+            current_token: String::new(),
+            tokens: Vec::new(),
+        }
+    }
+
+    pub fn parse(&mut self, input: &str) -> Result<Vec<String>, ParseError> {
+        for c in input.chars() {
+            match self.state {
+                ParseState::Normal => match c {
+                    '\'' => self.state = ParseState::SingleQuote,
+                    ' ' | '\t' | '\n' => self.push_token_if_nonempty(),
+                    _ => self.current_token.push(c),
+                },
+                ParseState::SingleQuote => match c {
+                    '\'' => self.state = ParseState::Normal,
+                    _ => self.current_token.push(c),
+                },
+                ParseState::DoubleQuote => unimplemented!(),
+            }
+        }
+
+        if matches!(self.state, ParseState::SingleQuote)
+            || matches!(self.state, ParseState::DoubleQuote)
+        {
+            // TODO: add specific parsing error here
+            return Err(ParseError::UnclosedQuote);
+        }
+        self.push_token_if_nonempty();
+
+        Ok(std::mem::take(&mut self.tokens))
+    }
+
+    fn push_token_if_nonempty(&mut self) {
+        if !self.current_token.is_empty() {
+            self.tokens.push(std::mem::take(&mut self.current_token));
+        }
+    }
+}

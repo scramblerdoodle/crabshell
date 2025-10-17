@@ -21,7 +21,7 @@ pub fn find_in_path(cmd: &str, path: &[&str]) -> Result<Success> {
                 if entry.file_type()?.is_file() && is_executable {
                     let file_name = entry.file_name().into_string().unwrap();
                     if file_name == cmd {
-                        return Ok(Success::ok_msg(format!("{}", entry.path().display())));
+                        return Ok(Success::ok_output(format!("{}", entry.path().display())));
                     }
                 }
             }
@@ -31,14 +31,14 @@ pub fn find_in_path(cmd: &str, path: &[&str]) -> Result<Success> {
     not_found(cmd)
 }
 
-pub fn exec(cmd: &str, args: &[&str], path: &[&str]) -> Result<Success> {
-    match find_in_path(cmd, path) {
+pub fn exec(cmd: String, args: Vec<String>, path: &[&str]) -> Result<Success> {
+    match find_in_path(cmd.as_str(), path) {
         Ok(_) => {
             let command = Command::new(cmd).args(args).spawn();
 
             match command {
                 Ok(command) => match command.wait_with_output() {
-                    Ok(output) => Ok(Success::ok_msg(
+                    Ok(output) => Ok(Success::ok_output(
                         String::from_utf8_lossy(&output.stdout).into_owned(),
                     )),
                     Err(e) => Err(ShellError::from(e)),
