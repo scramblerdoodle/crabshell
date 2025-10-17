@@ -42,12 +42,12 @@ impl fmt::Display for BuiltinCommands {
     }
 }
 
-pub fn cmd_exit(args: Vec<String>) -> Result<Success> {
+pub fn cmd_exit(args: Vec<String>, exit_code: i32) -> Result<Success> {
     if args.is_empty() {
-        return Err(ShellError::err(1));
+        return Err(ShellError::err(exit_code));
     }
 
-    let exit_code = args[0].parse::<u32>().expect("Unknown exit code");
+    let exit_code = args[0].parse::<i32>().expect("Unknown exit code");
     if exit_code == 0 {
         Ok(Success::ok())
     } else {
@@ -55,7 +55,7 @@ pub fn cmd_exit(args: Vec<String>) -> Result<Success> {
     }
 }
 
-pub fn cmd_echo(args: Vec<String>, _exit_code: u32) -> Result<Success> {
+pub fn cmd_echo(args: Vec<String>, _exit_code: i32) -> Result<Success> {
     // TODO: handle exit code for `echo $?`
     Ok(Success::ok_output(args.join(" ") + "\n"))
 }

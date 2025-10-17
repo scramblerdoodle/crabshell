@@ -37,10 +37,10 @@ fn main() -> Result<(), ShellError> {
                 let cmd = BuiltinCommands::from_parsed_args(command);
 
                 let ret = match cmd {
-                    BuiltinCommands::Exit(args) => {
-                        cmd_exit(args).ok();
-                        break;
-                    }
+                    BuiltinCommands::Exit(args) => match cmd_exit(args, exit_code) {
+                        Ok(_) => std::process::exit(0),
+                        Err(e) => std::process::exit(e.exit_code),
+                    },
                     BuiltinCommands::Echo(s) => cmd_echo(s, exit_code),
                     BuiltinCommands::Type(args) => cmd_type(args, &path),
                     BuiltinCommands::Pwd() => cmd_pwd(),
@@ -61,11 +61,5 @@ fn main() -> Result<(), ShellError> {
             }
             Err(e) => println!("{e}"),
         }
-    }
-
-    if exit_code == 0 {
-        Ok(())
-    } else {
-        Err(ShellError::err(exit_code))
     }
 }

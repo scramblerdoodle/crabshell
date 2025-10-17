@@ -25,19 +25,19 @@ impl fmt::Display for Success {
 
 #[derive(Debug)]
 pub struct ShellError {
-    pub exit_code: u32,
+    pub exit_code: i32,
     msg: Option<String>,
 }
 
 impl ShellError {
-    pub fn err(exit_code: u32) -> Self {
+    pub fn err(exit_code: i32) -> Self {
         Self {
             exit_code,
             msg: None,
         }
     }
 
-    pub fn err_msg(exit_code: u32, msg: String) -> Self {
+    pub fn err_msg(exit_code: i32, msg: String) -> Self {
         Self {
             exit_code,
             msg: Some(msg),
