@@ -4,7 +4,7 @@ use std::io::{self, Write};
 mod shell_result;
 
 mod builtins;
-use builtins::{cmd_echo, cmd_exit, cmd_type, BuiltinCommands};
+use builtins::{cmd_echo, cmd_exit, cmd_pwd, cmd_type, BuiltinCommands};
 
 mod exec;
 use exec::exec;
@@ -32,6 +32,7 @@ fn main() {
             }
             BuiltinCommands::Echo(s) => cmd_echo(s, exit_code),
             BuiltinCommands::Type(args) => cmd_type(&args, &path),
+            BuiltinCommands::Pwd() => cmd_pwd(),
             BuiltinCommands::Exec(cmd, args) => exec(cmd, &args, &path),
         };
 
